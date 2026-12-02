@@ -47,6 +47,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import com.example.lightmeter.ui.theme.LightMeterTheme
 import kotlin.math.ln
+import kotlin.math.log2
 import kotlin.math.pow
 
 class MainActivity : ComponentActivity(), SensorEventListener {
@@ -54,6 +55,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 	private lateinit var sensorManager: SensorManager
 	private var lightSensor: Sensor? = null
 	private var luxValue: Float = 0f
+	private var evValue: Float = 0f
 
 	private lateinit var cameraManager: CameraManager
 	private var captureRequestBuilder: CaptureRequest.Builder? = null
@@ -87,9 +89,9 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 			verticalArrangement = Arrangement.Center,
 			horizontalAlignment = Alignment.CenterHorizontally
 		) {
-			// Display Lux value
+			// Display Lux value - actually EV now please
 			Text(
-				text = "Lux: ${luxValue.toInt()}",
+				text = "EV: %.2f".format(evValue),
 				style = MaterialTheme.typography.headlineMedium,
 				modifier = Modifier.padding(8.dp)
 			)
@@ -207,6 +209,10 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 		return (aperture * aperture) / (lux * 2.0.pow(ev))
 	}
 
+  private fun luxToEv(lux: Float): Float {
+      return log2(lux / 2.5).toFloat();
+  }
+
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContent {
@@ -292,6 +298,8 @@ override fun onSensorChanged(event: SensorEvent?) {
 	event?.let {
 		if (it.sensor.type == Sensor.TYPE_LIGHT) {
 			luxValue = it.values[0]
+      evValue = luxToEv(luxValue)
+
 			// Update UI
 			setContent {
 				LightMeterTheme {
